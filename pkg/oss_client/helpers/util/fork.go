@@ -2,6 +2,7 @@ package util
 
 import (
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
@@ -17,11 +18,23 @@ func DetectRepositoryForkType(repo *models.Repository) models.RepositoryForkType
 		publicCodeURL = repo.PublicCode.Url
 	}
 
-	return classifyRepositoryForkType(repo.Url, repo.IsFork, publicCodeURL, repo.ForkBasedOnURLs)
+	return classifyRepositoryForkType(repo.Url, repo.IsFork, publicCodeURL, repo.ForkBasedOnURLs, repo.MirrorURLs)
 }
 
-func classifyRepositoryForkType(repoURL string, isFork bool, publicCodeURL string, basedOnURLs []string) models.RepositoryForkType {
+// mirrorHosts host repositories that are often a mirror of a repository
+// elsewhere. A repository on such a host whose publiccode.yml url points to
+// another host is classified as a mirror when x-mirrors does not say so.
+var mirrorHosts = []string{"code.overheid.nl"}
+
+func classifyRepositoryForkType(
+	repoURL string, isFork bool, publicCodeURL string, basedOnURLs, mirrorURLs []string,
+) models.RepositoryForkType {
 	current := normalizeRepositoryReference(repoURL)
+	normalizedPublicCodeURL := normalizeRepositoryReference(publicCodeURL)
+
+	if isMirror(current, normalizedPublicCodeURL, mirrorURLs) {
+		return models.RepositoryForkTypeMirror
+	}
 
 	hasBasedOn := false
 	hasDifferentBasedOn := false
@@ -48,7 +61,6 @@ func classifyRepositoryForkType(repoURL string, isFork bool, publicCodeURL strin
 		return models.RepositoryForkTypeURLMistake
 	}
 
-	normalizedPublicCodeURL := normalizeRepositoryReference(publicCodeURL)
 	if isFork {
 		if normalizedPublicCodeURL == "" || normalizedPublicCodeURL == current {
 			return models.RepositoryForkTypeGitFork
@@ -61,6 +73,29 @@ func classifyRepositoryForkType(repoURL string, isFork bool, publicCodeURL strin
 	}
 
 	return ""
+}
+
+// isMirror reports whether the repository is a mirror of the repository at the
+// publiccode.yml url. A mirror carries a copy of the canonical publiccode.yml,
+// so x-mirrors in its own publiccode.yml lists the mirror itself.
+func isMirror(current, publicCodeURL string, mirrorURLs []string) bool {
+	if current == "" || publicCodeURL == "" || publicCodeURL == current {
+		return false
+	}
+
+	for _, candidate := range mirrorURLs {
+		if normalizeRepositoryReference(candidate) == current {
+			return true
+		}
+	}
+
+	return slices.Contains(mirrorHosts, repositoryHost(current)) && !slices.Contains(mirrorHosts, repositoryHost(publicCodeURL))
+}
+
+// repositoryHost returns the host of a normalized repository reference.
+func repositoryHost(reference string) string {
+	host, _, _ := strings.Cut(reference, "/")
+	return host
 }
 
 func normalizeRepositoryReference(raw string) string {

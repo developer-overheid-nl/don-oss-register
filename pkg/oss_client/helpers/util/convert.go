@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
+	"github.com/goccy/go-yaml"
 	"github.com/google/uuid"
 	publiccode "github.com/italia/publiccode-parser-go/v5"
 )
@@ -198,6 +199,7 @@ func ApplyRepositoryInput(target *models.Repository, input *models.RepositoryInp
 		target.PublicCodeUrl = publicCodeRaw
 		target.PublicCode = nil
 		target.ForkBasedOnURLs = nil
+		target.MirrorURLs = nil
 	}
 
 	if publicCodeRaw != "" {
@@ -301,6 +303,7 @@ func ApplyRepositoryInput(target *models.Repository, input *models.RepositoryInp
 			target.PublicCode = parsedPublicCode.PublicCode
 		}
 		target.ForkBasedOnURLs = append([]string(nil), parsedPublicCode.BasedOnURLs...)
+		target.MirrorURLs = append([]string(nil), parsedPublicCode.MirrorURLs...)
 	}
 
 	if strings.TrimSpace(target.Name) == "" {
@@ -396,6 +399,7 @@ type parsedPublicCodeYAML struct {
 	LongDescription  string
 	PublicCode       *models.PublicCode
 	BasedOnURLs      []string
+	MirrorURLs       []string
 }
 
 func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
@@ -466,6 +470,7 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 	result := parsedPublicCodeYAML{
 		PublicCode:  mapPublicCodeMandatoryFields(v0),
 		BasedOnURLs: mapBasedOnURLs(v0.IsBasedOn),
+		MirrorURLs:  parseMirrorURLs(raw),
 	}
 
 	if v0.URL != nil {
@@ -732,6 +737,37 @@ func mapMandatoryFundedBy(input *[]publiccode.OrganisationV0) []models.PublicCod
 	}
 
 	return result
+}
+
+// publicCodeExtensions holds the x- keys the register reads from publiccode.yml.
+// x-mirrors follows the proposal in
+// https://github.com/publiccodeyml/publiccode.yml/issues/293: the publiccode.yml
+// at the canonical url lists its mirrors. The publiccode parser does not know
+// these keys and reports them as unknown fields, so they are read separately.
+type publicCodeExtensions struct {
+	Mirrors []struct {
+		URL string `yaml:"url"`
+	} `yaml:"x-mirrors"`
+}
+
+func parseMirrorURLs(raw string) []string {
+	var extensions publicCodeExtensions
+	if err := yaml.Unmarshal([]byte(strings.TrimPrefix(raw, "\ufeff")), &extensions); err != nil {
+		slog.Warn(
+			"publiccode x-mirrors ignored",
+			"component", "publiccode",
+			"operation", "parse_mirrors",
+			"error", err,
+		)
+		return nil
+	}
+
+	urls := make([]string, 0, len(extensions.Mirrors))
+	for _, mirror := range extensions.Mirrors {
+		urls = append(urls, mirror.URL)
+	}
+
+	return trimNonEmpty(urls)
 }
 
 func mapBasedOnURLs(input publiccode.UrlOrUrlArray) []string {

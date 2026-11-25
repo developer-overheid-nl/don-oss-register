@@ -75,6 +75,11 @@ func migrateRepositorySchemaColumns(db *gorm.DB) error {
 			return fmt.Errorf("failed to add column fork_based_on_urls: %w", err)
 		}
 	}
+	if !m.HasColumn(&models.Repository{}, "mirror_urls") {
+		if err := m.AddColumn(&models.Repository{}, "MirrorURLs"); err != nil {
+			return fmt.Errorf("failed to add column mirror_urls: %w", err)
+		}
+	}
 	if !m.HasColumn(&models.Repository{}, "archived") {
 		if err := m.AddColumn(&models.Repository{}, "Archived"); err != nil {
 			return fmt.Errorf("failed to add column archived: %w", err)

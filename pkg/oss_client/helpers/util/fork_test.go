@@ -51,6 +51,67 @@ func TestDetectRepositoryForkType(t *testing.T) {
 			},
 			expected: models.RepositoryForkTypeGitFork,
 		},
+		"mirror listed in x-mirrors of its publiccode": {
+			repo: models.Repository{
+				Url:        "https://codeberg.org/kiesraad/abacus.git",
+				PublicCode: &models.PublicCode{Url: "https://github.com/kiesraad/abacus"},
+				MirrorURLs: []string{"https://codeberg.org/kiesraad/abacus"},
+			},
+			expected: models.RepositoryForkTypeMirror,
+		},
+		"canonical repository with x-mirrors is no fork": {
+			repo: models.Repository{
+				Url:        "https://github.com/kiesraad/abacus.git",
+				PublicCode: &models.PublicCode{Url: "https://github.com/kiesraad/abacus"},
+				MirrorURLs: []string{"https://code.overheid.nl/Kiesraad/Abacus"},
+			},
+			expected: "",
+		},
+		"x-mirrors is leading over isBasedOn": {
+			repo: models.Repository{
+				Url:             "https://code.overheid.nl/variant/openzaak-brug",
+				PublicCode:      &models.PublicCode{Url: "https://github.com/variant/openzaak-brug"},
+				ForkBasedOnURLs: []string{"https://github.com/upstream/openzaak"},
+				MirrorURLs:      []string{"https://code.overheid.nl/variant/openzaak-brug"},
+			},
+			expected: models.RepositoryForkTypeMirror,
+		},
+		"code.overheid.nl repository with publiccode url elsewhere is a mirror": {
+			repo: models.Repository{
+				Url:        "https://code.overheid.nl/Kiesraad/Abacus.git",
+				PublicCode: &models.PublicCode{Url: "https://github.com/kiesraad/abacus"},
+			},
+			expected: models.RepositoryForkTypeMirror,
+		},
+		"code.overheid.nl repository with its own publiccode url is no fork": {
+			repo: models.Repository{
+				Url:        "https://code.overheid.nl/Kiesraad/Abacus.git",
+				PublicCode: &models.PublicCode{Url: "https://code.overheid.nl/Kiesraad/Abacus"},
+			},
+			expected: "",
+		},
+		"code.overheid.nl git fork of another code.overheid.nl repository": {
+			repo: models.Repository{
+				Url:        "https://code.overheid.nl/fork/abacus",
+				IsFork:     true,
+				PublicCode: &models.PublicCode{Url: "https://code.overheid.nl/Kiesraad/Abacus"},
+			},
+			expected: models.RepositoryForkTypeTechnicalFork,
+		},
+		"code.overheid.nl variant of another code.overheid.nl repository": {
+			repo: models.Repository{
+				Url:             "https://code.overheid.nl/variant/abacus",
+				PublicCode:      &models.PublicCode{Url: "https://code.overheid.nl/variant/abacus"},
+				ForkBasedOnURLs: []string{"https://code.overheid.nl/Kiesraad/Abacus"},
+			},
+			expected: models.RepositoryForkTypeVariantFork,
+		},
+		"code.overheid.nl repository without publiccode is no fork": {
+			repo: models.Repository{
+				Url: "https://code.overheid.nl/Kiesraad/Abacus.git",
+			},
+			expected: "",
+		},
 		"git hosting branch urls are normalized": {
 			repo: models.Repository{
 				Url:        "https://git.example.org/fork/don-infra/tree/digikluster",

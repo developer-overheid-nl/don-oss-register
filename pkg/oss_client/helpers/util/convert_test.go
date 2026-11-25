@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -333,6 +334,53 @@ localisation:
 
 	assert.Equal(t, []string{"https://git.example.org/upstream/openzaak"}, repo.ForkBasedOnURLs)
 	assert.Equal(t, models.RepositoryForkTypeVariantFork, util.DetectRepositoryForkType(repo))
+}
+
+func TestApplyRepositoryInputStoresMirrorURLsFromPublicCode(t *testing.T) {
+	disablePublicCodeValidation(t)
+
+	inputURL := "https://code.overheid.nl/Kiesraad/Abacus.git"
+	publicCode := `publiccodeYmlVersion: "0.5.0"
+name: Abacus
+url: https://github.com/kiesraad/abacus
+x-mirrors:
+  - url: https://code.overheid.nl/Kiesraad/Abacus
+  - url: https://old.example.org/kiesraad/abacus
+    status: deprecated
+softwareType: standalone/web
+developmentStatus: stable
+platforms:
+  - web
+description:
+  nl:
+    shortDescription: Software voor de uitslagvaststelling.
+    longDescription: Abacus ondersteunt de invoer en optelling van uitslagen bij verkiezingen en draait volledig binnen het netwerk van de gemeente, zodat de uitslag controleerbaar en reproduceerbaar is vastgesteld.
+legal:
+  license: EUPL-1.2
+maintenance:
+  type: internal
+  contacts:
+    - name: Team Abacus
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - nl
+`
+
+	repo := util.ApplyRepositoryInput(nil, &models.RepositoryInput{
+		Url:           &inputURL,
+		PublicCodeUrl: &publicCode,
+	})
+
+	assert.Equal(t, "Abacus", repo.Name)
+	assert.Equal(t, "EUPL-1.2", repo.PublicCode.Legal.License)
+	assert.Equal(t, []string{"https://code.overheid.nl/Kiesraad/Abacus", "https://old.example.org/kiesraad/abacus"}, repo.MirrorURLs)
+	assert.Equal(t, models.RepositoryForkTypeMirror, util.DetectRepositoryForkType(repo))
+
+	// A new publiccode.yml without x-mirrors clears the stored mirrors.
+	withoutMirrors := strings.Replace(publicCode, "x-mirrors:\n  - url: https://code.overheid.nl/Kiesraad/Abacus\n  - url: https://old.example.org/kiesraad/abacus\n    status: deprecated\n", "", 1)
+	repo = util.ApplyRepositoryInput(repo, &models.RepositoryInput{PublicCodeUrl: &withoutMirrors})
+	assert.Nil(t, repo.MirrorURLs)
 }
 
 func TestApplyRepositoryInputSelectsDescriptionUsingAvailableLanguages(t *testing.T) {
