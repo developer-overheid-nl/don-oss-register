@@ -1,6 +1,8 @@
 package util
 
 import (
+	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -9,13 +11,14 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"regexp"
 	"sort"
 	"strings"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
 	"github.com/goccy/go-yaml"
 	"github.com/google/uuid"
-	publiccode "github.com/italia/publiccode-parser-go/v5"
+	publiccode "github.com/publiccodeyml/libpubliccode/v5"
 )
 
 // PublicCodeValidator validates publiccode.yml input before it is parsed.
@@ -50,8 +53,15 @@ func (donCheckerPublicCodeValidator) ValidatePublicCode(input string) error {
 	}
 
 	inputArg := trimmed
+	standardVersion := ""
 	var cleanup func()
 	if !isLikelyURL(trimmed) {
+		version, err := publicCodeStandardVersion(trimmed)
+		if err != nil {
+			return err
+		}
+		standardVersion = version
+
 		file, err := os.CreateTemp("", "publiccode-*.yml")
 		if err != nil {
 			return fmt.Errorf("create temporary publiccode file: %w", err)
@@ -77,31 +87,133 @@ func (donCheckerPublicCodeValidator) ValidatePublicCode(input string) error {
 		defer cleanup()
 	}
 
-	cmd := exec.Command("don-checker", publicCodeValidationArgs(inputArg)...)
-	output, err := cmd.CombinedOutput()
+	args := publicCodeValidationArgs(inputArg, standardVersion)
+	stdout, stderr, err := runDonChecker("don-checker", args)
 	if isExecutableNotFound(err) {
-		cmd = exec.Command("npx", append([]string{"--yes", "@developer-overheid-nl/don-checker@latest"}, publicCodeValidationArgs(inputArg)...)...)
-		output, err = cmd.CombinedOutput()
-	}
-	if err != nil {
-		message := strings.TrimSpace(string(output))
-		if message == "" {
-			return fmt.Errorf("don-checker publiccode validation failed: %w", err)
-		}
-		return fmt.Errorf("don-checker publiccode validation failed: %w: %s", err, message)
+		stdout, stderr, err = runDonChecker("npx", append([]string{"--yes", "@developer-overheid-nl/don-checker@latest"}, args...))
 	}
 
+	return publicCodeValidationResult(standardVersion, stdout, stderr, err)
+}
+
+func runDonChecker(name string, args []string) ([]byte, []byte, error) {
+	var stdout, stderr bytes.Buffer
+	cmd := exec.Command(name, args...)
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
+	err := cmd.Run()
+	return stdout.Bytes(), stderr.Bytes(), err
+}
+
+// PublicCodeDiagnostic is a single finding reported by don-checker.
+type PublicCodeDiagnostic struct {
+	Severity string   `json:"severity"`
+	Code     string   `json:"code"`
+	Message  string   `json:"message"`
+	Path     []string `json:"path"`
+}
+
+func (d PublicCodeDiagnostic) String() string {
+	location := strings.Join(d.Path, ".")
+	if location == "" {
+		location = "(document)"
+	}
+	return fmt.Sprintf("%s: %s [%s]", location, d.Message, d.Code)
+}
+
+// PublicCodeValidationError means don-checker rejected the publiccode.yml.
+type PublicCodeValidationError struct {
+	// Version is the publiccode.yml standard version that was validated against.
+	Version     string
+	Diagnostics []PublicCodeDiagnostic
+}
+
+func (e *PublicCodeValidationError) Error() string {
+	messages := make([]string, 0, len(e.Diagnostics))
+	for _, diagnostic := range e.Diagnostics {
+		messages = append(messages, diagnostic.String())
+	}
+	return fmt.Sprintf("don-checker publiccode validation failed (version %s, %d errors): %s", e.Version, len(e.Diagnostics), strings.Join(messages, "; "))
+}
+
+const unrecognizedFormatCode = "unrecognized-format"
+
+func publicCodeValidationResult(version string, stdout, stderr []byte, runErr error) error {
+	var report struct {
+		Diagnostics []PublicCodeDiagnostic `json:"diagnostics"`
+	}
+	if jsonErr := json.Unmarshal(stdout, &report); jsonErr != nil {
+		if runErr == nil {
+			return fmt.Errorf("don-checker publiccode validation failed: unreadable output: %w", jsonErr)
+		}
+		message := strings.TrimSpace(strings.TrimSpace(string(stderr)) + " " + strings.TrimSpace(string(stdout)))
+		if message == "" {
+			return fmt.Errorf("don-checker publiccode validation failed: %w", runErr)
+		}
+		return fmt.Errorf("don-checker publiccode validation failed: %w: %s", runErr, message)
+	}
+
+	// don-checker reports a document that does not match the selected version
+	// only as a warning. Without treating it as an error such a file is not
+	// validated at all.
+	failures := make([]PublicCodeDiagnostic, 0, len(report.Diagnostics))
+	for _, diagnostic := range report.Diagnostics {
+		if diagnostic.Severity == "error" || diagnostic.Code == unrecognizedFormatCode {
+			failures = append(failures, diagnostic)
+		}
+	}
+	if len(failures) > 0 {
+		return &PublicCodeValidationError{Version: version, Diagnostics: failures}
+	}
+	if runErr != nil {
+		return fmt.Errorf("don-checker publiccode validation failed: %w", runErr)
+	}
 	return nil
 }
 
-func publicCodeValidationArgs(input string) []string {
-	return []string{
+func publicCodeValidationArgs(input, version string) []string {
+	args := []string{
 		"validate",
 		"--standard",
 		"publiccode",
-		"--input",
-		input,
 	}
+	if version != "" {
+		args = append(args, "--version", version)
+	}
+	return append(args, "--format", "json", "--input", input)
+}
+
+// don-checker groups the publiccode.yml versions into the standard versions
+// 0.5 (0 up to 0.5), 0.7 and 0.8; these patterns follow its formats.
+var publicCodeStandardVersions = []struct {
+	id      string
+	pattern *regexp.Regexp
+}{
+	{id: "0.5", pattern: regexp.MustCompile(`^(?:0|0\.2(?:\.[0-2])?|0\.3(?:\.0)?|0\.4(?:\.0)?|0\.5(?:\.0)?)$`)},
+	{id: "0.7", pattern: regexp.MustCompile(`^0\.7(?:\.0)?$`)},
+	{id: "0.8", pattern: regexp.MustCompile(`^0\.8(?:\.0)?$`)},
+}
+
+// publicCodeStandardVersion returns the don-checker version id that matches
+// the publiccodeYmlVersion of the document.
+func publicCodeStandardVersion(raw string) (string, error) {
+	var document struct {
+		Version any `yaml:"publiccodeYmlVersion"`
+	}
+	if err := yaml.Unmarshal([]byte(raw), &document); err != nil {
+		return "", fmt.Errorf("don-checker publiccode validation failed: invalid YAML: %w", err)
+	}
+	if document.Version == nil {
+		return "", errors.New("don-checker publiccode validation failed: publiccodeYmlVersion is missing")
+	}
+
+	version := strings.TrimSpace(fmt.Sprint(document.Version))
+	for _, candidate := range publicCodeStandardVersions {
+		if candidate.pattern.MatchString(version) {
+			return candidate.id, nil
+		}
+	}
+	return "", fmt.Errorf("don-checker publiccode validation failed: unsupported publiccodeYmlVersion %q", version)
 }
 
 func isExecutableNotFound(err error) bool {
@@ -261,24 +373,27 @@ func ApplyRepositoryInput(target *models.Repository, input *models.RepositoryInp
 			content = string(body)
 		}
 
+		sourceAttrs := []any{}
+		if repositoryURL := urlWithoutQuery(target.Url); repositoryURL != "" {
+			sourceAttrs = append(sourceAttrs, "repository_url", repositoryURL)
+		}
+		if isLikelyURL(publicCodeRaw) {
+			sourceAttrs = append(sourceAttrs, "publiccode_url", urlWithoutQuery(publicCodeRaw))
+		}
+
 		publicCodeValid := true
 		if err := publicCodeValidator.ValidatePublicCode(content); err != nil {
 			publicCodeValid = false
-			attrs := []any{
+			attrs := append([]any{
 				"component", "publiccode",
 				"operation", "validate",
-				"error", summarizePublicCodeValidationError(err),
-			}
-			if repositoryURL := urlWithoutQuery(target.Url); repositoryURL != "" {
-				attrs = append(attrs, "repository_url", repositoryURL)
-			}
-			if isLikelyURL(publicCodeRaw) {
-				attrs = append(attrs, "publiccode_url", urlWithoutQuery(publicCodeRaw))
-			}
+				"result", "publiccode_ignored",
+			}, sourceAttrs...)
+			attrs = append(attrs, publicCodeValidationErrorAttrs(err)...)
 			slog.Warn("publiccode validation failed", attrs...)
 		}
 
-		parsedPublicCode := parsePublicCodeYAML(content)
+		parsedPublicCode := parsePublicCodeYAML(content, sourceAttrs...)
 		if !publicCodeValid {
 			if strings.TrimSpace(target.Name) == "" && parsedPublicCode.Name != "" {
 				target.Name = parsedPublicCode.Name
@@ -354,6 +469,30 @@ func errorWithoutURL(err error) error {
 	return err
 }
 
+// maxLoggedPublicCodeErrors limits the number of don-checker findings in one log line.
+const maxLoggedPublicCodeErrors = 20
+
+func publicCodeValidationErrorAttrs(err error) []any {
+	var validationErr *PublicCodeValidationError
+	if !errors.As(err, &validationErr) {
+		return []any{"error", summarizePublicCodeValidationError(err)}
+	}
+
+	messages := make([]string, 0, min(len(validationErr.Diagnostics), maxLoggedPublicCodeErrors)+1)
+	for i, diagnostic := range validationErr.Diagnostics {
+		if i == maxLoggedPublicCodeErrors {
+			messages = append(messages, fmt.Sprintf("... and %d more", len(validationErr.Diagnostics)-i))
+			break
+		}
+		messages = append(messages, diagnostic.String())
+	}
+	return []any{
+		"publiccode_version", validationErr.Version,
+		"error_count", len(validationErr.Diagnostics),
+		"errors", strings.Join(messages, " | "),
+	}
+}
+
 func summarizePublicCodeValidationError(err error) string {
 	if err == nil {
 		return ""
@@ -402,12 +541,15 @@ type parsedPublicCodeYAML struct {
 	MirrorURLs       []string
 }
 
-func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
+// parsePublicCodeYAML parses raw publiccode.yml content. logAttrs identify the
+// source (repository and publiccode URL) in log lines.
+func parsePublicCodeYAML(raw string, logAttrs ...any) parsedPublicCodeYAML {
+	logger := slog.With(logAttrs...)
 	parser, err := publiccode.NewParser(publiccode.ParserConfig{
 		DisableExternalChecks: true,
 	})
 	if err != nil {
-		slog.Error(
+		logger.Error(
 			"publiccode parser initialization failed",
 			"component", "publiccode",
 			"operation", "initialize_parser",
@@ -419,14 +561,14 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 	parsed, parseErr := parser.ParseStream(strings.NewReader(strings.TrimPrefix(raw, "\ufeff")))
 	if parsed == nil {
 		if parseErr != nil {
-			slog.Warn(
+			logger.Warn(
 				"publiccode parse failed",
 				"component", "publiccode",
 				"operation", "parse",
 				"error", parseErr,
 			)
 		} else {
-			slog.Warn(
+			logger.Warn(
 				"publiccode parse returned no result",
 				"component", "publiccode",
 				"operation", "parse",
@@ -439,7 +581,7 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 		// Only continue if error is ValidationResults (validation warnings/errors)
 		// Non-validation errors (e.g., YAML parse errors) are fatal
 		if _, ok := parseErr.(publiccode.ValidationResults); !ok {
-			slog.Warn(
+			logger.Warn(
 				"publiccode parse failed",
 				"component", "publiccode",
 				"operation", "parse",
@@ -448,7 +590,7 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 			return parsedPublicCodeYAML{}
 		}
 		if hasValidationErrors(parseErr) {
-			slog.Warn(
+			logger.Warn(
 				"publiccode parse validation issues ignored",
 				"component", "publiccode",
 				"operation", "parse_validation",
@@ -459,7 +601,7 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 
 	v0, ok := asPublicCodeV0(parsed)
 	if !ok {
-		slog.Warn(
+		logger.Warn(
 			"unsupported publiccode parse result",
 			"component", "publiccode",
 			"operation", "parse_version",
@@ -487,7 +629,7 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 	result.ShortDescription = strings.TrimSpace(desc.ShortDescription)
 	result.LongDescription = strings.TrimSpace(desc.LongDescription)
 	if result.ShortDescription == "" {
-		slog.Warn(
+		logger.Warn(
 			"publiccode description has no short description",
 			"component", "publiccode",
 			"operation", "select_description",
@@ -496,7 +638,7 @@ func parsePublicCodeYAML(raw string) parsedPublicCodeYAML {
 		)
 	}
 	if result.LongDescription == "" {
-		slog.Warn(
+		logger.Warn(
 			"publiccode description has no long description",
 			"component", "publiccode",
 			"operation", "select_description",
