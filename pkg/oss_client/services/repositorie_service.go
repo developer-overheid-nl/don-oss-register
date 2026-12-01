@@ -162,6 +162,9 @@ func (s *RepositoryService) SearchRepositorys(ctx context.Context, p *models.Lis
 }
 
 func (s *RepositoryService) CreateRepository(ctx context.Context, requestBody models.RepositoryInput) (*models.RepositoryDetail, error) {
+	if err := validateRepositoryInputType(requestBody.Type); err != nil {
+		return nil, err
+	}
 	repo := util.ApplyRepositoryInput(nil, &requestBody)
 	repo.Active = true
 
@@ -213,6 +216,9 @@ func (s *RepositoryService) CreateRepository(ctx context.Context, requestBody mo
 
 func (s *RepositoryService) UpdateRepository(ctx context.Context, id string, requestBody models.RepositoryInput) (*models.RepositoryDetail, error) {
 	if err := validateRepositoryID(id); err != nil {
+		return nil, err
+	}
+	if err := validateRepositoryInputType(requestBody.Type); err != nil {
 		return nil, err
 	}
 	existing, err := s.repo.GetRepositoryByID(ctx, id)
@@ -425,6 +431,7 @@ func (s *RepositoryService) GetRepositoryFilters(ctx context.Context, p *models.
 	groups := []models.FilterGroup{
 		buildPublicCodeGroup(p, counts),
 		buildArchivedGroup(p, counts),
+		buildMirrorGroup(p, counts),
 		buildLastActivityGroup(p, counts),
 		buildSoftwareTypeGroup(p, counts),
 		buildDevelopmentStatusGroup(p, counts),
@@ -438,6 +445,7 @@ func (s *RepositoryService) GetRepositoryFilters(ctx context.Context, p *models.
 		groups = []models.FilterGroup{
 			buildPublicCodeGroup(p, counts),
 			buildArchivedGroup(p, counts),
+			buildMirrorGroup(p, counts),
 			buildOrganisationGroup(p, counts),
 		}
 	}
@@ -500,4 +508,13 @@ func validateRepositoryID(id string) error {
 		)
 	}
 	return nil
+}
+
+func validateRepositoryInputType(t *string) error {
+	if util.ValidRepositoryInputType(t) {
+		return nil
+	}
+	return problem.NewBadRequest("Invalid input",
+		bodyError("type", "oneof", "must be FORK or MIRROR"),
+	)
 }

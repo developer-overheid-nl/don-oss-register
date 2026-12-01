@@ -291,9 +291,7 @@ func ApplyRepositoryInput(target *models.Repository, input *models.RepositoryInp
 	if input.PublicCodeUrl != nil {
 		target.PublicCodeUrl = strings.TrimSpace(*input.PublicCodeUrl)
 	}
-	if input.IsFork != nil {
-		target.IsFork = *input.IsFork
-	}
+	applyRepositoryType(target, input)
 	if input.Archived != nil {
 		target.Archived = *input.Archived
 	}
@@ -1081,4 +1079,34 @@ func preferredLocaleKeys(descriptions map[string]publiccode.DescV0, preferredLoc
 
 func isLikelyURL(val string) bool {
 	return strings.HasPrefix(val, "http://") || strings.HasPrefix(val, "https://")
+}
+
+// applyRepositoryType sets the fork and mirror flags from the input. type is
+// leading; isFork is the fallback for a crawler that does not send type yet.
+// Such a crawler cannot say a repository is a mirror, so the mirror flag is
+// cleared to keep it in line with what was sent.
+func applyRepositoryType(target *models.Repository, input *models.RepositoryInput) {
+	if input.Type != nil {
+		repoType := strings.ToUpper(strings.TrimSpace(*input.Type))
+		target.IsFork = repoType == models.RepositoryInputTypeFork
+		target.IsMirror = repoType == models.RepositoryInputTypeMirror
+		return
+	}
+	if input.IsFork != nil {
+		target.IsFork = *input.IsFork
+		target.IsMirror = false
+	}
+}
+
+// ValidRepositoryInputType reports whether t is empty or a known repository type.
+func ValidRepositoryInputType(t *string) bool {
+	if t == nil {
+		return true
+	}
+	switch strings.ToUpper(strings.TrimSpace(*t)) {
+	case "", models.RepositoryInputTypeFork, models.RepositoryInputTypeMirror:
+		return true
+	default:
+		return false
+	}
 }

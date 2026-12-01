@@ -13,6 +13,22 @@ func TestDetectRepositoryForkType(t *testing.T) {
 		repo     models.Repository
 		expected models.RepositoryForkType
 	}{
+		"mirror flag from the code hosting provider": {
+			repo: models.Repository{
+				Url:      "https://code.overheid.nl/Kiesraad/Abacus.git",
+				IsMirror: true,
+			},
+			expected: models.RepositoryForkTypeMirror,
+		},
+		"mirror flag goes before the fork flag and isBasedOn": {
+			repo: models.Repository{
+				Url:             "https://git.example.org/team/mirror",
+				IsFork:          true,
+				IsMirror:        true,
+				ForkBasedOnURLs: []string{"https://github.com/other/project"},
+			},
+			expected: models.RepositoryForkTypeMirror,
+		},
 		"variant fork when based on another repository": {
 			repo: models.Repository{
 				Url:             "https://git.example.org/variant/openzaak-brug",

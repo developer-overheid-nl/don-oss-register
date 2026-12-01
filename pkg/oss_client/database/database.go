@@ -70,6 +70,17 @@ func migrateRepositorySchemaColumns(db *gorm.DB) error {
 		return fmt.Errorf("failed to backfill column is_fork: %w", err)
 	}
 
+	if !m.HasColumn(&models.Repository{}, "is_mirror") {
+		if err := m.AddColumn(&models.Repository{}, "IsMirror"); err != nil {
+			return fmt.Errorf("failed to add column is_mirror: %w", err)
+		}
+	}
+	if err := db.Model(&models.Repository{}).
+		Where("is_mirror IS NULL").
+		Update("is_mirror", false).Error; err != nil {
+		return fmt.Errorf("failed to backfill column is_mirror: %w", err)
+	}
+
 	if !m.HasColumn(&models.Repository{}, "fork_based_on_urls") {
 		if err := m.AddColumn(&models.Repository{}, "ForkBasedOnURLs"); err != nil {
 			return fmt.Errorf("failed to add column fork_based_on_urls: %w", err)

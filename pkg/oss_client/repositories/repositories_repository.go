@@ -9,6 +9,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/util"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
 	commonfilters "github.com/developer-overheid-nl/don-register-common/filters"
 	commonpagination "github.com/developer-overheid-nl/don-register-common/pagination"
@@ -331,6 +332,7 @@ func (r *repositoriesRepository) GetRepositoryFilterCounts(ctx context.Context, 
 	result.Archived = countReposWithFilters(archivedRepos, matcher, "archived", func(repo models.Repository) bool {
 		return repo.Archived
 	})
+	result.Mirror = countReposWithFilters(allRepos, matcher, "mirror", repoIsMirror)
 
 	if matcher.lastActivityAfter != nil {
 		n := countReposWithFilters(allRepos, matcher, "lastActivityAfter", func(repo models.Repository) bool {
@@ -529,6 +531,9 @@ func repoMatchesCompiledFilters(repo models.Repository, matcher *repositoryFilte
 			return false
 		}
 	}
+	if exclude != "mirror" && mirrorFilterValue(p) != repoIsMirror(repo) {
+		return false
+	}
 	if exclude != "lastActivityAfter" && matcher.lastActivityAfter != nil {
 		if repo.LastActivityAt.Before(*matcher.lastActivityAfter) {
 			return false
@@ -600,6 +605,20 @@ func publicCodeFilterValue(p *models.RepositoryFiltersParams) bool {
 		return true
 	}
 	return *p.PublicCode
+}
+
+// mirrorFilterValue reports whether the list shows mirrors. Like archived
+// repositories, mirrors are hidden unless mirror=true; then only mirrors are
+// returned.
+func mirrorFilterValue(p *models.RepositoryFiltersParams) bool {
+	return p != nil && p.Mirror != nil && *p.Mirror
+}
+
+// repoIsMirror reports whether the repository is classified as a mirror: by
+// the code hosting provider, x-mirrors in a publiccode.yml or the fallback
+// rules for code.overheid.nl.
+func repoIsMirror(repo models.Repository) bool {
+	return util.DetectRepositoryForkType(&repo) == models.RepositoryForkTypeMirror
 }
 
 func applyArchivedRepositoryFilter(db *gorm.DB, p *models.RepositoryFiltersParams) *gorm.DB {

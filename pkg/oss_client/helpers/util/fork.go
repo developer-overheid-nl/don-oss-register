@@ -12,6 +12,11 @@ func DetectRepositoryForkType(repo *models.Repository) models.RepositoryForkType
 	if repo == nil {
 		return ""
 	}
+	// The code hosting provider says the repository is a mirror, such as a
+	// pull mirror on code.overheid.nl. That goes before every other rule.
+	if repo.IsMirror {
+		return models.RepositoryForkTypeMirror
+	}
 
 	publicCodeURL := ""
 	if repo.PublicCode != nil {
