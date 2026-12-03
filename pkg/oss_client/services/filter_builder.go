@@ -29,6 +29,18 @@ func buildArchivedGroup(p *models.RepositoryFiltersParams, counts *models.Reposi
 	}
 }
 
+func buildMirrorGroup(p *models.RepositoryFiltersParams, counts *models.RepositoryFilterCounts) models.FilterGroup {
+	value := p != nil && p.Mirror != nil && *p.Mirror
+	return models.FilterGroup{
+		Key:         "mirror",
+		Label:       "Toon mirrors",
+		Description: "Toon repositories die een kopie zijn van een repository elders, zoals de mirrors op code.overheid.nl.",
+		Type:        "toggle",
+		Value:       value,
+		Count:       &counts.Mirror,
+	}
+}
+
 func buildLastActivityGroup(p *models.RepositoryFiltersParams, counts *models.RepositoryFilterCounts) models.FilterGroup {
 	var value any
 	if p.LastActivityAfter != nil {

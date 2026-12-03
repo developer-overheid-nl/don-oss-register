@@ -753,7 +753,7 @@ func TestGetRepositoryFilters_PublicCodeFalseReturnsOnlyPublicCodeAndOrganisatio
 	for i, g := range groups {
 		keys[i] = g.Key
 	}
-	assert.Equal(t, []string{"publiccode", "archived", "organisation"}, keys)
+	assert.Equal(t, []string{"publiccode", "archived", "mirror", "organisation"}, keys)
 }
 
 func TestGetRepositoryFilters_MultiSelectOptionsSelected(t *testing.T) {
@@ -1108,4 +1108,21 @@ func TestGetRepositoryFilters_OrganisationIsSearchMultiSelectWithLargestFirst(t 
 	assert.Equal(t, []bool{false, true, true}, []bool{
 		organisation.Options[0].Selected, organisation.Options[1].Selected, organisation.Options[2].Selected,
 	})
+}
+
+func TestCreateAndUpdateRepository_UnknownTypeReturnsBadRequest(t *testing.T) {
+	svc := services.NewRepositoryService(&stubRepo{})
+	repoURL := "https://code.overheid.nl/Kiesraad/Abacus"
+	orgURI := "https://example.org/organisations/test"
+	repoType := "CLONE"
+	input := models.RepositoryInput{Url: &repoURL, OrganisationUri: &orgURI, Type: &repoType}
+
+	_, err := svc.CreateRepository(context.Background(), input)
+	var apiErr problem.ProblemJSON
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, http.StatusBadRequest, apiErr.Status)
+
+	_, err = svc.UpdateRepository(context.Background(), "e6da94e7-0d63-47cd-bb4a-32c05ab2531f", input)
+	require.ErrorAs(t, err, &apiErr)
+	assert.Equal(t, http.StatusBadRequest, apiErr.Status)
 }

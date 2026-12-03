@@ -1,0 +1,3 @@
+kind: Added
+body: 'Herken mirrors met `forkType: MIRROR` (#168). Een repository is een mirror als hij in `x-mirrors` van de publiccode.yml staat, volgens het voorstel in [publiccode.yml#293](https://github.com/publiccodeyml/publiccode.yml/issues/293). Zonder `x-mirrors` is een repository op code.overheid.nl een mirror als de `url` in de publiccode.yml op een ander domein ligt; zo zijn de mirrors van GitHub-repositories niet langer `URL_MISTAKE`. De OAS heeft versie 1.2.0.'
+time: 2026-11-25T15:00:00+01:00

@@ -46,5 +46,6 @@ func TestLabelAndForkTypeFallbacks(t *testing.T) {
 	assert.Equal(t, "Technische fork", forkTypeLabel(models.RepositoryForkTypeTechnicalFork))
 	assert.Equal(t, "Variant fork", forkTypeLabel(models.RepositoryForkTypeVariantFork))
 	assert.Equal(t, "URL komt niet overeen met publiccode.yml", forkTypeLabel(models.RepositoryForkTypeURLMistake))
+	assert.Equal(t, "Mirror", forkTypeLabel(models.RepositoryForkTypeMirror))
 	assert.Equal(t, "UNKNOWN", forkTypeLabel(models.RepositoryForkType("UNKNOWN")))
 }

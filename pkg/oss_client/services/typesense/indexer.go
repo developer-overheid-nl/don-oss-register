@@ -297,6 +297,8 @@ func forkTypeLabel(forkType models.RepositoryForkType) string {
 		return "Git fork"
 	case models.RepositoryForkTypeURLMistake:
 		return "URL komt niet overeen met publiccode.yml"
+	case models.RepositoryForkTypeMirror:
+		return "Mirror"
 	default:
 		return string(forkType)
 	}

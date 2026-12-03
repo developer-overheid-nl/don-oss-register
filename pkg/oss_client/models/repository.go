@@ -34,7 +34,9 @@ type Repository struct {
 	OrganisationID   *string       `json:"-" gorm:"column:organisation_id"`
 	Url              string        `json:"url" gorm:"column:repository_url"`
 	IsFork           bool          `json:"-" gorm:"column:is_fork;default:false"`
+	IsMirror         bool          `json:"-" gorm:"column:is_mirror;default:false"`
 	ForkBasedOnURLs  []string      `json:"-" gorm:"column:fork_based_on_urls;serializer:json"`
+	MirrorURLs       []string      `json:"-" gorm:"column:mirror_urls;serializer:json"`
 	Archived         bool          `json:"archived" gorm:"column:archived;default:false"`
 	PublicCodeUrl    string        `json:"publicCodeUrl,omitempty" gorm:"column:public_code_url"`
 	PublicCode       *PublicCode   `json:"publicCode,omitempty" gorm:"column:public_code_data;serializer:json"`
@@ -49,6 +51,7 @@ type RepositoryInput struct {
 	OrganisationUri  *string   `json:"organisationUri" binding:"required,url"`
 	PublicCodeUrl    *string   `json:"publicCodeUrl" binding:"omitempty,url"`
 	IsFork           *bool     `json:"isFork,omitempty"`
+	Type             *string   `json:"type,omitempty"`
 	Archived         *bool     `json:"archived,omitempty"`
 	ShortDescription *string   `json:"shortDescription,omitempty"`
 	CreatedAt        time.Time `json:"createdAt" gorm:"column:created_at"`

@@ -20,6 +20,7 @@ type ListRepositorysParams struct {
 	Query              string   `query:"q"`
 	PublicCode         *bool    `query:"publiccode"`
 	Archived           *bool    `query:"archived"`
+	Mirror             *bool    `query:"mirror"`
 	LastActivityAfter  *string  `query:"lastActivityAfter"`
 	SoftwareType       []string `query:"softwareType"`
 	DevelopmentStatus  []string `query:"developmentStatus"`
@@ -41,6 +42,7 @@ func (p *ListRepositorysParams) RepositoryFilters() *RepositoryFiltersParams {
 		Query:              p.Query,
 		PublicCode:         p.PublicCode,
 		Archived:           p.Archived,
+		Mirror:             p.Mirror,
 		LastActivityAfter:  p.LastActivityAfter,
 		SoftwareType:       append([]string(nil), p.SoftwareType...),
 		DevelopmentStatus:  append([]string(nil), p.DevelopmentStatus...),
@@ -64,6 +66,7 @@ type OrgFilterCount = commonfilters.FilterCount
 type RepositoryFilterCounts struct {
 	PublicCode         int
 	Archived           int
+	Mirror             int
 	LastActivityAfter  *int
 	SoftwareType       []FilterCount
 	DevelopmentStatus  []FilterCount
@@ -79,6 +82,7 @@ type RepositoryFiltersParams struct {
 	Query              string   `query:"q"`
 	PublicCode         *bool    `query:"publiccode"`
 	Archived           *bool    `query:"archived"`
+	Mirror             *bool    `query:"mirror"`
 	LastActivityAfter  *string  `query:"lastActivityAfter"`
 	SoftwareType       []string `query:"softwareType"`
 	DevelopmentStatus  []string `query:"developmentStatus"`

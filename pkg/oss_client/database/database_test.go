@@ -44,6 +44,18 @@ func TestMigrateRepositorySchemaColumnsBackfillsArchivedFlag(t *testing.T) {
 	require.False(t, archived)
 }
 
+func TestMigrateRepositorySchemaColumnsAddsMirrorFlag(t *testing.T) {
+	db := openLegacyRepositoryDB(t)
+	require.NoError(t, db.Exec("INSERT INTO repositories (id, name) VALUES (?, ?)", "repo-1", "Repo 1").Error)
+
+	require.NoError(t, migrateRepositorySchemaColumns(db))
+
+	require.True(t, db.Migrator().HasColumn(&models.Repository{}, "is_mirror"))
+	var isMirror bool
+	require.NoError(t, db.Raw("SELECT is_mirror FROM repositories WHERE id = ?", "repo-1").Scan(&isMirror).Error)
+	require.False(t, isMirror)
+}
+
 func TestMigrateRepositorySchemaColumnsSkipsMissingRepositoryTable(t *testing.T) {
 	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
 	require.NoError(t, err)

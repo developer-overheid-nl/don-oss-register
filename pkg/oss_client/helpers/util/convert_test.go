@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -333,6 +334,53 @@ localisation:
 
 	assert.Equal(t, []string{"https://git.example.org/upstream/openzaak"}, repo.ForkBasedOnURLs)
 	assert.Equal(t, models.RepositoryForkTypeVariantFork, util.DetectRepositoryForkType(repo))
+}
+
+func TestApplyRepositoryInputStoresMirrorURLsFromPublicCode(t *testing.T) {
+	disablePublicCodeValidation(t)
+
+	inputURL := "https://code.overheid.nl/Kiesraad/Abacus.git"
+	publicCode := `publiccodeYmlVersion: "0.5.0"
+name: Abacus
+url: https://github.com/kiesraad/abacus
+x-mirrors:
+  - url: https://code.overheid.nl/Kiesraad/Abacus
+  - url: https://old.example.org/kiesraad/abacus
+    status: deprecated
+softwareType: standalone/web
+developmentStatus: stable
+platforms:
+  - web
+description:
+  nl:
+    shortDescription: Software voor de uitslagvaststelling.
+    longDescription: Abacus ondersteunt de invoer en optelling van uitslagen bij verkiezingen en draait volledig binnen het netwerk van de gemeente, zodat de uitslag controleerbaar en reproduceerbaar is vastgesteld.
+legal:
+  license: EUPL-1.2
+maintenance:
+  type: internal
+  contacts:
+    - name: Team Abacus
+localisation:
+  localisationReady: true
+  availableLanguages:
+    - nl
+`
+
+	repo := util.ApplyRepositoryInput(nil, &models.RepositoryInput{
+		Url:           &inputURL,
+		PublicCodeUrl: &publicCode,
+	})
+
+	assert.Equal(t, "Abacus", repo.Name)
+	assert.Equal(t, "EUPL-1.2", repo.PublicCode.Legal.License)
+	assert.Equal(t, []string{"https://code.overheid.nl/Kiesraad/Abacus", "https://old.example.org/kiesraad/abacus"}, repo.MirrorURLs)
+	assert.Equal(t, models.RepositoryForkTypeMirror, util.DetectRepositoryForkType(repo))
+
+	// A new publiccode.yml without x-mirrors clears the stored mirrors.
+	withoutMirrors := strings.Replace(publicCode, "x-mirrors:\n  - url: https://code.overheid.nl/Kiesraad/Abacus\n  - url: https://old.example.org/kiesraad/abacus\n    status: deprecated\n", "", 1)
+	repo = util.ApplyRepositoryInput(repo, &models.RepositoryInput{PublicCodeUrl: &withoutMirrors})
+	assert.Nil(t, repo.MirrorURLs)
 }
 
 func TestApplyRepositoryInputSelectsDescriptionUsingAvailableLanguages(t *testing.T) {
@@ -835,4 +883,44 @@ type fakePublicCodeValidator struct {
 func (v *fakePublicCodeValidator) ValidatePublicCode(string) error {
 	v.calls++
 	return v.err
+}
+
+func TestApplyRepositoryInputType(t *testing.T) {
+	inputURL := "https://code.overheid.nl/Kiesraad/Abacus"
+	yes, no := true, false
+	str := func(s string) *string { return &s }
+
+	tests := []struct {
+		name       string
+		existing   *models.Repository
+		input      models.RepositoryInput
+		wantFork   bool
+		wantMirror bool
+	}{
+		{name: "mirror", input: models.RepositoryInput{Type: str("MIRROR")}, wantMirror: true},
+		{name: "fork", input: models.RepositoryInput{Type: str("FORK")}, wantFork: true},
+		{name: "type wins over isFork", input: models.RepositoryInput{Type: str("MIRROR"), IsFork: &yes}, wantMirror: true},
+		{name: "lowercase type", input: models.RepositoryInput{Type: str(" mirror ")}, wantMirror: true},
+		{name: "empty type clears flags", existing: &models.Repository{IsFork: true, IsMirror: true}, input: models.RepositoryInput{Type: str("")}},
+		{name: "isFork without type clears mirror", existing: &models.Repository{IsMirror: true}, input: models.RepositoryInput{IsFork: &yes}, wantFork: true},
+		{name: "isFork false without type", existing: &models.Repository{IsFork: true, IsMirror: true}, input: models.RepositoryInput{IsFork: &no}},
+		{name: "nothing sent keeps flags", existing: &models.Repository{IsFork: true, IsMirror: true}, input: models.RepositoryInput{}, wantFork: true, wantMirror: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.input.Url = &inputURL
+			repo := util.ApplyRepositoryInput(tt.existing, &tt.input)
+			assert.Equal(t, tt.wantFork, repo.IsFork, "IsFork")
+			assert.Equal(t, tt.wantMirror, repo.IsMirror, "IsMirror")
+		})
+	}
+}
+
+func TestValidRepositoryInputType(t *testing.T) {
+	str := func(s string) *string { return &s }
+	assert.True(t, util.ValidRepositoryInputType(nil))
+	assert.True(t, util.ValidRepositoryInputType(str("")))
+	assert.True(t, util.ValidRepositoryInputType(str("FORK")))
+	assert.True(t, util.ValidRepositoryInputType(str("mirror")))
+	assert.False(t, util.ValidRepositoryInputType(str("CLONE")))
 }

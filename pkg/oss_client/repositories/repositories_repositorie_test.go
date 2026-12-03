@@ -277,6 +277,80 @@ func TestRepositoriesRepository_GetRepositoriesArchivedFilter(t *testing.T) {
 	assert.Equal(t, "archived-repo", results[0].Id)
 }
 
+func TestRepositoriesRepository_GetRepositoriesMirrorFilter(t *testing.T) {
+	db := setupDB(t)
+	repo := repositories.NewRepositoriesRepository(db)
+	ctx := context.Background()
+
+	org := &models.Organisation{Uri: "org-1", Label: "Org 1"}
+	require.NoError(t, repo.SaveOrganisatie(org))
+
+	require.NoError(t, repo.SaveRepository(ctx, &models.Repository{
+		Id:             "original",
+		Name:           "Abacus",
+		Url:            "https://github.com/kiesraad/abacus",
+		OrganisationID: &org.Uri,
+		PublicCodeUrl:  "https://example.org/original/publiccode.yml",
+		Active:         true,
+	}))
+	require.NoError(t, repo.SaveRepository(ctx, &models.Repository{
+		Id:             "forgejo-mirror",
+		Name:           "Abacus mirror",
+		Url:            "https://code.overheid.nl/Kiesraad/Abacus",
+		OrganisationID: &org.Uri,
+		PublicCodeUrl:  "https://example.org/mirror/publiccode.yml",
+		IsMirror:       true,
+		Active:         true,
+	}))
+	require.NoError(t, repo.SaveRepository(ctx, &models.Repository{
+		Id:             "x-mirrors-mirror",
+		Name:           "Listed mirror",
+		Url:            "https://git.example.org/team/abacus",
+		OrganisationID: &org.Uri,
+		PublicCodeUrl:  "https://example.org/listed/publiccode.yml",
+		PublicCode:     &models.PublicCode{Url: "https://github.com/kiesraad/abacus"},
+		MirrorURLs:     []string{"https://git.example.org/team/abacus"},
+		Active:         true,
+	}))
+
+	results, pagination, err := repo.GetRepositorys(ctx, 1, 10, &models.RepositoryFiltersParams{}, titleAscendingSort())
+	require.NoError(t, err)
+	require.Len(t, results, 1)
+	assert.Equal(t, 1, pagination.TotalRecords)
+	assert.Equal(t, "original", results[0].Id)
+
+	mirrorsOnly := true
+	results, pagination, err = repo.GetRepositorys(ctx, 1, 10, &models.RepositoryFiltersParams{Mirror: &mirrorsOnly}, titleAscendingSort())
+	require.NoError(t, err)
+	assert.Equal(t, 2, pagination.TotalRecords)
+	ids := []string{results[0].Id, results[1].Id}
+	assert.ElementsMatch(t, []string{"forgejo-mirror", "x-mirrors-mirror"}, ids)
+
+	counts, err := repo.GetRepositoryFilterCounts(ctx, &models.RepositoryFiltersParams{})
+	require.NoError(t, err)
+	assert.Equal(t, 2, counts.Mirror)
+	assert.Equal(t, 1, counts.PublicCode, "other counts leave mirrors out")
+}
+
+func TestRepositoriesRepository_SaveRepositoryPersistsMirrorFlag(t *testing.T) {
+	db := setupDB(t)
+	repo := repositories.NewRepositoriesRepository(db)
+	ctx := context.Background()
+
+	require.NoError(t, repo.SaveRepository(ctx, &models.Repository{
+		Id:       "mirror",
+		Name:     "Mirror",
+		Url:      "https://code.overheid.nl/Kiesraad/Abacus",
+		IsMirror: true,
+		Active:   true,
+	}))
+
+	stored, err := repo.GetRepositoryByID(ctx, "mirror")
+	require.NoError(t, err)
+	require.NotNil(t, stored)
+	assert.True(t, stored.IsMirror)
+}
+
 func TestRepositoriesRepository_GetRepositoriesCombinesQueryAndFilters(t *testing.T) {
 	db := setupDB(t)
 	repo := repositories.NewRepositoriesRepository(db)

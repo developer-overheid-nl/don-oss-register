@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "OSS-register API v1",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "contact": {
       "email": "developer.overheid@geonovum.nl",
       "name": "Team developer.overheid.nl",
@@ -133,6 +133,7 @@
           { "$ref": "#/components/parameters/OrganisationFilter" },
           { "$ref": "#/components/parameters/PublicCodeFilter" },
           { "$ref": "#/components/parameters/ArchivedFilter" },
+          { "$ref": "#/components/parameters/MirrorFilter" },
           { "$ref": "#/components/parameters/LastActivityAfterFilter" },
           { "$ref": "#/components/parameters/SoftwareTypeFilter" },
           { "$ref": "#/components/parameters/DevelopmentStatusFilter" },
@@ -182,6 +183,7 @@
           { "$ref": "#/components/parameters/OrganisationFilter" },
           { "$ref": "#/components/parameters/PublicCodeFilter" },
           { "$ref": "#/components/parameters/ArchivedFilter" },
+          { "$ref": "#/components/parameters/MirrorFilter" },
           { "$ref": "#/components/parameters/LastActivityAfterFilter" },
           { "$ref": "#/components/parameters/SoftwareTypeFilter" },
           { "$ref": "#/components/parameters/DevelopmentStatusFilter" },
@@ -588,6 +590,16 @@
         "in": "query",
         "required": false,
         "description": "Filter archived repositories. Defaults to false, hiding repositories marked as archived. Set true to return only archived repositories.",
+        "schema": {
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "MirrorFilter": {
+        "name": "mirror",
+        "in": "query",
+        "required": false,
+        "description": "Filter mirrors (forkType MIRROR), such as the code.overheid.nl copies of repositories hosted elsewhere. Defaults to false, hiding mirrors. Set true to return only mirrors.",
         "schema": {
           "type": "boolean",
           "default": false
@@ -1017,12 +1029,13 @@
       },
       "RepositoryForkType": {
         "type": "string",
-        "description": "Derived fork classification based on the git fork flag, publiccode.yml url, and isBasedOn metadata.",
+        "description": "Derived fork classification based on the repository type from the crawler, the git fork flag, publiccode.yml url, isBasedOn and x-mirrors metadata. MIRROR is a mirror of a repository elsewhere: the code hosting provider reports it as a mirror, the repository is listed in x-mirrors, or it is on code.overheid.nl and the publiccode.yml url is on another host.",
         "enum": [
           "TECHNICAL_FORK",
           "VARIANT_FORK",
           "GIT_FORK",
-          "URL_MISTAKE"
+          "URL_MISTAKE",
+          "MIRROR"
         ],
         "readOnly": true
       },
@@ -1042,7 +1055,13 @@
           },
           "isFork": {
             "type": "boolean",
-            "description": "Fork status supplied by the crawler based on the code hosting provider."
+            "deprecated": true,
+            "description": "Fork status supplied by the crawler based on the code hosting provider. Use type instead; isFork is only used when type is omitted."
+          },
+          "type": {
+            "type": "string",
+            "enum": ["FORK", "MIRROR"],
+            "description": "Repository type supplied by the crawler based on the code hosting provider: FORK for a fork, MIRROR for a (pull) mirror of a repository elsewhere. Omit for a repository that is neither. When omitted, isFork is used and the repository is not a mirror."
           },
           "archived": {
             "type": "boolean",
