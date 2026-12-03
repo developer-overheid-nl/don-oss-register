@@ -1,3 +1,0 @@
-kind: Fixed
-body: 'publiccode.yml wordt nu gevalideerd tegen de eigen `publiccodeYmlVersion` (0.5, 0.7 of 0.8). Voorheen controleerde don-checker alleen tegen 0.8 en liet hij andere versies zonder controle door. Een onbekende versie geeft nu een fout. Bij een afgekeurd bestand logt het register de repository, de publiccode-URL, de versie en alle fouten met hun pad. De parser is vervangen door `publiccodeyml/libpubliccode`, zodat ook bestanden met versie 0.8 worden ingelezen.'
-time: 2026-11-26T10:00:00+01:00
