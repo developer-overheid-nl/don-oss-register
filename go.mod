@@ -8,7 +8,7 @@ require (
 	github.com/goccy/go-yaml v1.19.2
 	github.com/lib/pq v1.12.3
 	github.com/loopfz/gadgeto v0.11.6
-	github.com/publiccodeyml/libpubliccode/v5 v5.5.1
+	github.com/publiccodeyml/libpubliccode/v5 v5.5.2
 	github.com/stretchr/testify v1.12.1
 	github.com/wI2L/fizz v0.23.0
 	gorm.io/driver/sqlite v1.6.0
@@ -23,7 +23,7 @@ require (
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/gin-contrib/cors v1.7.11 // indirect
 	github.com/gin-contrib/sse v1.1.1 // indirect
-	github.com/github/go-spdx/v2 v2.7.0 // indirect
+	github.com/github/go-spdx/v2 v2.8.0 // indirect
 	github.com/go-playground/locales v0.14.2 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
 	github.com/goccy/go-json v0.10.6 // indirect
