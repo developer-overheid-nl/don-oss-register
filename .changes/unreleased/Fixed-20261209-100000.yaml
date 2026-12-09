@@ -1,0 +1,3 @@
+kind: Fixed
+body: 'De melding `publiccode parse validation issues ignored` is nu debug in plaats van warning. libpubliccode leest elk bestand als 0.8, waardoor een geldig bestand met een oudere `publiccodeYmlVersion` toch een warning gaf. Of een publiccode.yml geldig is, bepaalt don-checker met de eigen versie van het bestand; een afkeuring blijft als warning `publiccode validation failed` gelogd.'
+time: 2026-12-09T10:00:00+01:00
