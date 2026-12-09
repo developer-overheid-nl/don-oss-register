@@ -3,7 +3,7 @@ module github.com/developer-overheid-nl/don-oss-register
 go 1.26.10
 
 require (
-	github.com/developer-overheid-nl/don-register-common v0.5.0
+	github.com/developer-overheid-nl/don-register-common v0.5.1
 	github.com/go-playground/validator/v10 v10.30.6
 	github.com/goccy/go-yaml v1.19.2
 	github.com/lib/pq v1.12.3
