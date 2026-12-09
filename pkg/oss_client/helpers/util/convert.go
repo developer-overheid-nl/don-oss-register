@@ -587,8 +587,11 @@ func parsePublicCodeYAML(raw string, logAttrs ...any) parsedPublicCodeYAML {
 			)
 			return parsedPublicCodeYAML{}
 		}
+		// libpubliccode leest elk bestand als 0.8. Of een bestand geldig is,
+		// bepaalt don-checker met de eigen versie van het bestand, en die logt
+		// een afkeuring al als warning. Dit is daarom alleen debug-informatie.
 		if hasValidationErrors(parseErr) {
-			logger.Warn(
+			logger.Debug(
 				"publiccode parse validation issues ignored",
 				"component", "publiccode",
 				"operation", "parse_validation",
