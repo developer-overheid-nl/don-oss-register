@@ -1,3 +1,0 @@
-kind: Added
-body: 'Neem het repositorytype van de crawler over in het nieuwe veld `type` (`FORK` of `MIRROR`). Meldt de codehost dat een repository een mirror is, zoals de mirrors op code.overheid.nl, dan krijgt hij `forkType: MIRROR`; dat gaat voor de andere regels. `isFork` is deprecated en geldt alleen als `type` ontbreekt. Mirrors staan standaard niet meer in `GET /repositories`; met `?mirror=true` krijg je alleen de mirrors, en `GET /repositories/filters` heeft de toggle `mirror` met het aantal.'
-time: 2026-12-01T12:00:00+01:00
