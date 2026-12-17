@@ -11,7 +11,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/lib/pq v1.12.3
 	github.com/loopfz/gadgeto v0.11.6
-	github.com/publiccodeyml/libpubliccode/v5 v5.5.2
+	github.com/publiccodeyml/libpubliccode/v5 v5.6.0
 	github.com/stretchr/testify v1.12.1
 	github.com/wI2L/fizz v0.23.0
 	gorm.io/driver/sqlite v1.6.0
@@ -19,7 +19,6 @@ require (
 )
 
 require (
-	github.com/alranel/go-vcsurl/v2 v2.1.1 // indirect
 	github.com/bytedance/gopkg v0.1.4 // indirect
 	github.com/bytedance/sonic v1.15.2 // indirect
 	github.com/bytedance/sonic/loader v0.5.1 // indirect
