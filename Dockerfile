@@ -13,7 +13,6 @@ COPY go.mod go.sum ./
 RUN go mod download
 
 COPY . .
-ENV GIN_MODE=release
 RUN go build -p=1 -o main ./cmd/main.go
 
 EXPOSE 1337

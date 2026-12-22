@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
-	commondatabase "github.com/developer-overheid-nl/don-register-common/database"
+	commondatabase "github.com/developer-overheid-nl/don-register-common/v2/database"
 	"gorm.io/gorm"
 )
 

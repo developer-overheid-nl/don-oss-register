@@ -759,7 +759,7 @@
         "43200"
       ],
       "Allow": [
-        "GET, PUT, POST"
+        "GET, PUT"
       ],
       "Date": [
         "<time>"

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/repositories"
-	"github.com/developer-overheid-nl/don-register-common/env"
+	"github.com/developer-overheid-nl/don-register-common/v2/env"
 )
 
 const (

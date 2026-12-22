@@ -47,9 +47,9 @@ type Repository struct {
 }
 
 type RepositoryInput struct {
-	Url              *string   `json:"url" binding:"required,url"`
-	OrganisationUri  *string   `json:"organisationUri" binding:"required,url"`
-	PublicCodeUrl    *string   `json:"publicCodeUrl" binding:"omitempty,url"`
+	Url              *string   `json:"url"`
+	OrganisationUri  *string   `json:"organisationUri"`
+	PublicCodeUrl    *string   `json:"publicCodeUrl"`
 	IsFork           *bool     `json:"isFork,omitempty"`
 	Type             *string   `json:"type,omitempty"`
 	Archived         *bool     `json:"archived,omitempty"`
@@ -61,7 +61,7 @@ type RepositoryInput struct {
 }
 
 type RepositoryParams struct {
-	Id string `path:"id"`
+	Id string
 }
 
 type UpdateRepositoryRequest struct {

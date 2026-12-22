@@ -12,7 +12,6 @@ import (
 	httpclient "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/httpclient"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/services"
-	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -113,7 +112,6 @@ func (s *serviceStubRepo) GetRepositoryFilterCounts(ctx context.Context, p *mode
 }
 
 func TestListRepositorys_HandlerSetsHeaders(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	repo := &serviceStubRepo{
 		listFunc: func(ctx context.Context, page, perPage int, p *models.RepositoryFiltersParams, _ models.RepositorySort) ([]models.Repository, models.Pagination, error) {
 			org := &models.Organisation{Uri: "org-1", Label: "Org 1"}
@@ -125,34 +123,27 @@ func TestListRepositorys_HandlerSetsHeaders(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
 	req := httptest.NewRequest(http.MethodGet, "/v1/repositories", nil)
-	ctx.Request = req
-	ctx.Params = gin.Params{}
 
-	result, err := ctrl.ListRepositorys(ctx, &models.ListRepositorysParams{})
+	result, err := ctrl.ListRepositorys(w, req, &models.ListRepositorysParams{})
 	require.NoError(t, err)
 	require.Len(t, result, 1)
 	assert.Equal(t, "1", w.Header().Get("Total-Count"))
 }
 
 func TestRetrieveRepository_NotFound(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	repo := &serviceStubRepo{}
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
 	req := httptest.NewRequest(http.MethodGet, "/v1/repositories/missing", nil)
-	ctx.Request = req
 
-	resp, err := ctrl.RetrieveRepository(ctx, &models.RepositoryParams{Id: "missing"})
+	resp, err := ctrl.RetrieveRepository(w, req, &models.RepositoryParams{Id: "missing"})
 	assert.Nil(t, resp)
 	assert.Error(t, err)
 }
 
 func TestSearchRepositorys_UsesService(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	repo := &serviceStubRepo{
 		searchFunc: func(ctx context.Context, page, perPage int, organisations []string, query string) ([]models.Repository, models.Pagination, error) {
 			assert.Equal(t, 1, page)
@@ -165,18 +156,15 @@ func TestSearchRepositorys_UsesService(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
 	req := httptest.NewRequest(http.MethodGet, "/v1/repositories/_search?q=repo", nil)
-	ctx.Request = req
 
-	results, err := ctrl.SearchRepositorys(ctx, &models.ListRepositorysSearchParams{Query: "repo"})
+	results, err := ctrl.SearchRepositorys(w, req, &models.ListRepositorysSearchParams{Query: "repo"})
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "repo-2", results[0].Id)
 }
 
 func TestListOrganisations_SetsHeader(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	repo := &serviceStubRepo{
 		getOrgFunc: func(ctx context.Context, page, perPage int) ([]models.Organisation, models.Pagination, error) {
 			return []models.Organisation{{Uri: "org-1", Label: "Org 1"}}, models.Pagination{
@@ -190,18 +178,15 @@ func TestListOrganisations_SetsHeader(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
 	req := httptest.NewRequest(http.MethodGet, "/v1/organisations", nil)
-	ctx.Request = req
 
-	orgs, err := ctrl.ListOrganisations(ctx, &models.ListOrganisationsParams{})
+	orgs, err := ctrl.ListOrganisations(w, req, &models.ListOrganisationsParams{})
 	require.NoError(t, err)
 	require.Len(t, orgs, 1)
 	assert.Equal(t, "1", w.Header().Get("Total-Count"))
 }
 
 func TestCreateOrganisation_DelegatesToService(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	tooiURI := "https://identifier.overheid.nl/tooi/id/oorg/oorg10111"
 	tooiLabel := "KOOP"
 	tooiServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -232,12 +217,10 @@ func TestCreateOrganisation_DelegatesToService(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
 	req := httptest.NewRequest(http.MethodPost, "/v1/organisations", nil)
-	ctx.Request = req
 
 	org := &models.Organisation{Uri: tooiURI, Label: "Wrong label from request"}
-	resp, err := ctrl.CreateOrganisation(ctx, org)
+	resp, err := ctrl.CreateOrganisation(w, req, org)
 	require.NoError(t, err)
 	assert.Equal(t, tooiLabel, resp.Label)
 }
@@ -263,7 +246,6 @@ func (t *rewriteTransport) RoundTrip(req *http.Request) (*http.Response, error) 
 
 func TestCreateRepository_DelegatesToService(t *testing.T) {
 	t.Setenv("ENABLE_TYPESENSE", "false")
-	gin.SetMode(gin.TestMode)
 	org := &models.Organisation{Uri: "https://example.org/org", Label: "Example"}
 	var saved *models.Repository
 	repo := &serviceStubRepo{
@@ -278,12 +260,11 @@ func TestCreateRepository_DelegatesToService(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/repositories", nil)
+	req := httptest.NewRequest(http.MethodPost, "/v1/repositories", nil)
 
 	url := "https://example.org/repo"
 	name := "Repo"
-	resp, err := ctrl.CreateRepository(ctx, &models.RepositoryInput{
+	resp, err := ctrl.CreateRepository(w, req, &models.RepositoryInput{
 		Url:             &url,
 		OrganisationUri: &org.Uri,
 		Name:            &name,
@@ -295,7 +276,6 @@ func TestCreateRepository_DelegatesToService(t *testing.T) {
 }
 
 func TestListGitOrganisations_SetsHeader(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	repo := &serviceStubRepo{
 		gitOrgListFunc: func(ctx context.Context, page, perPage int, organisations []string) ([]models.GitOrganisatie, models.Pagination, error) {
 			return []models.GitOrganisatie{{Id: "git-1", Url: "https://github.com/example"}}, models.Pagination{
@@ -309,17 +289,15 @@ func TestListGitOrganisations_SetsHeader(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/git-organisations", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/git-organisations", nil)
 
-	results, err := ctrl.ListGitOrganisations(ctx, &models.ListGitOrganisationsParams{})
+	results, err := ctrl.ListGitOrganisations(w, req, &models.ListGitOrganisationsParams{})
 	require.NoError(t, err)
 	require.Len(t, results, 1)
 	assert.Equal(t, "1", w.Header().Get("Total-Count"))
 }
 
 func TestCreateGitOrganisation_DelegatesToService(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	org := &models.Organisation{Uri: "https://example.org/org", Label: "Example"}
 	repo := &serviceStubRepo{
 		findOrgFunc: func(ctx context.Context, uri string) (*models.Organisation, error) {
@@ -332,10 +310,9 @@ func TestCreateGitOrganisation_DelegatesToService(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/git-organisations", nil)
+	req := httptest.NewRequest(http.MethodPost, "/v1/git-organisations", nil)
 
-	resp, err := ctrl.CreateGitOrganisation(ctx, &models.GitOrganisationInput{
+	resp, err := ctrl.CreateGitOrganisation(w, req, &models.GitOrganisationInput{
 		Url:             "https://github.com/example",
 		OrganisationUri: org.Uri,
 	})
@@ -346,7 +323,6 @@ func TestCreateGitOrganisation_DelegatesToService(t *testing.T) {
 
 func TestUpdateRepository_DelegatesToService(t *testing.T) {
 	t.Setenv("ENABLE_TYPESENSE", "false")
-	gin.SetMode(gin.TestMode)
 	existing := &models.Repository{Id: "repo-1", Url: "https://example.org/old", Name: "Old", Active: true}
 	var saved *models.Repository
 	repo := &serviceStubRepo{
@@ -361,12 +337,11 @@ func TestUpdateRepository_DelegatesToService(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodPut, "/v1/repositories/repo-1", nil)
+	req := httptest.NewRequest(http.MethodPut, "/v1/repositories/repo-1", nil)
 
 	url := "https://example.org/new"
 	name := "New"
-	resp, err := ctrl.UpdateRepository(ctx, &models.UpdateRepositoryRequest{
+	resp, err := ctrl.UpdateRepository(w, req, &models.UpdateRepositoryRequest{
 		RepositoryParams: models.RepositoryParams{Id: "repo-1"},
 		RepositoryInput:  models.RepositoryInput{Url: &url, Name: &name},
 	})
@@ -377,7 +352,6 @@ func TestUpdateRepository_DelegatesToService(t *testing.T) {
 }
 
 func TestListRepositoryFilters_DelegatesToService(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	repo := &serviceStubRepo{
 		filterCountsFunc: func(ctx context.Context, p *models.RepositoryFiltersParams) (*models.RepositoryFilterCounts, error) {
 			return &models.RepositoryFilterCounts{PublicCode: 3}, nil
@@ -386,10 +360,9 @@ func TestListRepositoryFilters_DelegatesToService(t *testing.T) {
 	ctrl := handler.NewOSSController(services.NewRepositoryService(repo))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodGet, "/v1/repositories/filters", nil)
+	req := httptest.NewRequest(http.MethodGet, "/v1/repositories/filters", nil)
 
-	groups, err := ctrl.ListRepositoryFilters(ctx, &models.RepositoryFiltersParams{})
+	groups, err := ctrl.ListRepositoryFilters(w, req, &models.RepositoryFiltersParams{})
 	require.NoError(t, err)
 	require.NotEmpty(t, groups)
 	assert.Equal(t, "publiccode", groups[0].Key)
@@ -398,13 +371,11 @@ func TestListRepositoryFilters_DelegatesToService(t *testing.T) {
 }
 
 func TestSubmitScan_RejectsUnsupportedSchemaVersion(t *testing.T) {
-	gin.SetMode(gin.TestMode)
 	ctrl := handler.NewOSSController(services.NewRepositoryService(&serviceStubRepo{}).WithScans(nil))
 
 	w := httptest.NewRecorder()
-	ctx, _ := gin.CreateTestContext(w)
-	ctx.Request = httptest.NewRequest(http.MethodPost, "/v1/scans", nil)
+	req := httptest.NewRequest(http.MethodPost, "/v1/scans", nil)
 
-	_, err := ctrl.SubmitScan(ctx, &models.ScanSubmission{SchemaVersion: 2, RepositoryID: "repo-1", Scan: json.RawMessage(`{}`)})
+	_, err := ctrl.SubmitScan(w, req, &models.ScanSubmission{SchemaVersion: 2, RepositoryID: "repo-1", Scan: json.RawMessage(`{}`)})
 	require.Error(t, err)
 }

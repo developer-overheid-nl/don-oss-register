@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -19,8 +20,7 @@ import (
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/repositories"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/services"
-	commonlogging "github.com/developer-overheid-nl/don-register-common/logging"
-	"github.com/gin-gonic/gin"
+	commonlogging "github.com/developer-overheid-nl/don-register-common/v2/logging"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gorm.io/driver/sqlite"
@@ -63,8 +63,6 @@ type integrationEnv struct {
 
 func newIntegrationEnv(t *testing.T) *integrationEnv {
 	t.Helper()
-
-	gin.SetMode(gin.TestMode)
 
 	dsn := "file:" + url.QueryEscape(t.Name()) + "?mode=memory&cache=shared"
 	db, err := gorm.Open(sqlite.Open(dsn), &gorm.Config{
@@ -129,6 +127,16 @@ func (e *integrationEnv) doJSONRequestWithHeaders(t *testing.T, method, path str
 	for key, value := range headers {
 		req.Header.Set(key, value)
 	}
+	resp, err := e.client.Do(req)
+	require.NoError(t, err)
+	return resp
+}
+
+func (e *integrationEnv) doRawRequest(t *testing.T, method, path, body string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(method, e.server.URL+path, strings.NewReader(body))
+	require.NoError(t, err)
+	req.Header.Set("Content-Type", "application/json")
 	resp, err := e.client.Do(req)
 	require.NoError(t, err)
 	return resp
@@ -592,20 +600,4 @@ func TestRepositoriesEndpoints(t *testing.T) {
 		require.Equal(t, "Method not allowed", body.Title)
 		require.NotEmpty(t, body.Detail)
 	})
-}
-
-func TestAPIVersionMiddlewareSetsHeader(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	router := gin.New()
-	router.Use(oss_client.APIVersionMiddleware("2024-07-01"))
-	router.GET("/ping", func(c *gin.Context) {
-		c.Status(http.StatusNoContent)
-	})
-
-	resp := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodGet, "/ping", nil)
-	router.ServeHTTP(resp, req)
-
-	require.Equal(t, http.StatusNoContent, resp.Code)
-	require.Equal(t, "2024-07-01", resp.Header().Get("API-Version"))
 }

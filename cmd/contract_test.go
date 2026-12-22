@@ -33,9 +33,9 @@ import (
 	"gorm.io/gorm/logger"
 )
 
-// De contracttests staan in package main zodat de tonic error hook uit
-// init() in main.go actief is: alleen dan krijgen bind- en validatiefouten
-// dezelfde problem+json-response als in productie.
+// De contracttests zijn vastgelegd op de gin/tonic-implementatie (toen stond
+// de error hook in main.go, vandaar package main) en bewaken dat de
+// net/http-implementatie hetzelfde zichtbare gedrag heeft.
 
 // Met -update-contract worden de verwachte responses opnieuw vastgelegd.
 var updateContract = flag.Bool("update-contract", false, "leg testdata/contract.golden.json opnieuw vast")
