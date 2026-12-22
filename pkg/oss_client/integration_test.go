@@ -71,6 +71,11 @@ func newIntegrationEnv(t *testing.T) *integrationEnv {
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	require.NoError(t, err)
+	// Met de laatste verbinding verdwijnt de gedeelde in-memory database, zodat
+	// een herhaalde run (-count) met dezelfde testnaam leeg begint.
+	sqlDB, err := db.DB()
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = sqlDB.Close() })
 	require.NoError(t, db.AutoMigrate(&models.Organisation{}, &models.Repository{}, &models.GitOrganisatie{}, &models.RepositoryScan{}))
 
 	repo := repositories.NewRepositoriesRepository(db)
