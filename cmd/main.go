@@ -16,13 +16,11 @@ import (
 	util "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/util"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
 	commondatabase "github.com/developer-overheid-nl/don-register-common/database"
+	commonenv "github.com/developer-overheid-nl/don-register-common/env"
 	commonlogging "github.com/developer-overheid-nl/don-register-common/logging"
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
 	"github.com/loopfz/gadgeto/tonic"
-
-	"github.com/joho/godotenv"
-	_ "github.com/lib/pq"
 
 	api "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/database"
@@ -130,7 +128,7 @@ func isValidationErr(err error) bool {
 }
 
 func main() {
-	envErr := godotenv.Load()
+	envErr := commonenv.Load()
 	logger, err := newApplicationLogger(os.Stdout, os.Getenv("LOG_LEVEL"))
 	if err != nil {
 		fallbackLogger, _ := newApplicationLogger(os.Stdout, "info")
