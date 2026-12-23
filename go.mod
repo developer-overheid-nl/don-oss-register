@@ -3,7 +3,7 @@ module github.com/developer-overheid-nl/don-oss-register
 go 1.27.5
 
 require (
-	github.com/developer-overheid-nl/don-register-common/v2 v2.0.0-20261222200822-c62a6cadd89e
+	github.com/developer-overheid-nl/don-register-common/v2 v2.0.0-20261223124132-9dca2ca4843c
 	github.com/google/uuid v1.6.0
 	github.com/pb33f/libopenapi v0.45.3
 	github.com/pb33f/libopenapi-validator v0.17.1
@@ -32,7 +32,6 @@ require (
 	github.com/jackc/puddle/v2 v2.2.2 // indirect
 	github.com/jinzhu/inflection v1.0.0 // indirect
 	github.com/jinzhu/now v1.1.5 // indirect
-	github.com/joho/godotenv v1.5.1 // indirect
 	github.com/leodido/go-urn v1.5.0 // indirect
 	github.com/mattn/go-sqlite3 v1.14.47 // indirect
 	github.com/pb33f/go-yaml v0.2.0 // indirect
