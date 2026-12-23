@@ -3,7 +3,7 @@ module github.com/developer-overheid-nl/don-oss-register
 go 1.27.5
 
 require (
-	github.com/developer-overheid-nl/don-register-common/v2 v2.0.0-20261223124132-9dca2ca4843c
+	github.com/developer-overheid-nl/don-register-common/v2 v2.0.0-20261223185750-f66525f34fca
 	github.com/google/uuid v1.6.0
 	github.com/pb33f/libopenapi v0.45.3
 	github.com/pb33f/libopenapi-validator v0.17.1
@@ -21,6 +21,7 @@ require (
 	github.com/buger/jsonparser v1.6.1 // indirect
 	github.com/gabriel-vasile/mimetype v1.4.16 // indirect
 	github.com/github/go-spdx/v2 v2.8.0 // indirect
+	github.com/go-chi/chi/v5 v5.5.0 // indirect
 	github.com/go-openapi/jsonpointer v1.0.4 // indirect
 	github.com/go-playground/locales v0.14.2 // indirect
 	github.com/go-playground/universal-translator v0.18.2 // indirect
