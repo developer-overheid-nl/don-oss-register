@@ -246,6 +246,8 @@ func contractCases() []contractCase {
 		{name: "repository aanmaken met id", method: "POST", path: "/v1/repositories", headers: jsonCT, body: repoBody(`,"id":"eigen-id"`)},
 		{name: "repository aanmaken onbekende velden", method: "POST", path: "/v1/repositories", headers: jsonCT, body: repoBody(`,"foo":1`)},
 		{name: "repository aanmaken zonder content-type", method: "POST", path: "/v1/repositories", body: repoBody(``)},
+		{name: "repository aanmaken als yaml", method: "POST", path: "/v1/repositories", headers: map[string]string{"Content-Type": "application/x-yaml"},
+			body: "url: https://github.com/org/nieuw\norganisationUri: " + orgTOOI + "\n"},
 		{name: "repository aanmaken text/plain", method: "POST", path: "/v1/repositories", headers: map[string]string{"Content-Type": "text/plain"}, body: repoBody(``)},
 		{name: "repository aanmaken organisatie onbekend", method: "POST", path: "/v1/repositories", headers: jsonCT, body: `{"url":"https://github.com/org/nieuw","organisationUri":"https://onbekend.example"}`},
 		{name: "repository aanmaken zonder organisatie", method: "POST", path: "/v1/repositories", headers: jsonCT, body: `{"url":"https://github.com/org/nieuw"}`},

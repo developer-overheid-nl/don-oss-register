@@ -1,3 +1,3 @@
 kind: Fixed
-body: 'Minder dependencies: de HTTP-laag draait op `net/http` met `httpserver` uit don-register-common v2 in plaats van gin, fizz, tonic en go-playground/validator. Paden, statuscodes, headers en foutmeldingen blijven gelijk (vastgelegd in contracttests); JSON request bodies mogen maximaal 32 MiB zijn.'
+body: 'Minder dependencies: de HTTP-laag draait op `net/http` met `httpserver` uit don-register-common v2 in plaats van gin, fizz, tonic en go-playground/validator. Paden, statuscodes, headers en foutmeldingen blijven gelijk (vastgelegd in contracttests); JSON request bodies mogen maximaal 32 MiB zijn. Afwijkingen: een grotere body geeft 413 in plaats van 400; YAML-request-bodies worden niet meer geaccepteerd (400), alleen JSON; en de `Allow`-header bij een preflight op `/v1/repositories/filters` noemt alleen nog `GET, PUT`.'
 time: 2026-12-22T22:00:00.000000+01:00

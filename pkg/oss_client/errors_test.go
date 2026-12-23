@@ -47,7 +47,7 @@ func TestWriteErrorPassesProblemThrough(t *testing.T) {
 }
 
 // Een scan bevat de volledige run.json en mag groot zijn; boven 32 MiB is
-// het een bindfout.
+// het 413.
 func TestRequestBodyLimit(t *testing.T) {
 	env := newIntegrationEnv(t)
 	seedScanRepository(t, env)
@@ -59,7 +59,7 @@ func TestRequestBodyLimit(t *testing.T) {
 
 	tooBig := `{"schemaVersion":1,"repositoryId":"repo-1","scan":{"status":"completed","pad":"` + strings.Repeat("a", 32<<20) + `"}}`
 	resp = env.doRawRequest(t, http.MethodPost, "/v1/scans", tooBig)
-	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
+	require.Equal(t, http.StatusRequestEntityTooLarge, resp.StatusCode)
 	body := decodeBody[problem.ProblemJSON](t, resp)
-	assert.Equal(t, "binding error: error parsing request body: http: request body too large", body.Detail)
+	assert.Equal(t, "Request body too large", body.Title)
 }

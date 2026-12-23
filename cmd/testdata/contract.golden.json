@@ -4094,6 +4094,24 @@
     },
     "body": "{\"id\":\"<uuid>\",\"url\":\"https://github.com/org/nieuw\",\"organisation\":{\"uri\":\"https://identifier.overheid.nl/tooi/id/oorg/oorg10103\",\"label\":\"Geonovum\"},\"shortDescription\":\"Nieuwe repository\",\"name\":\"Nieuw\",\"createdAt\":\"<now>\",\"lastCrawledAt\":\"0001-01-01T00:00:00Z\",\"lastActivityAt\":\"2025-03-01T10:00:00Z\",\"archived\":false,\"longDescription\":\"Nieuwe repository\"}"
   },
+  "repository aanmaken als yaml": {
+    "status": 400,
+    "headers": {
+      "Api-Version": [
+        "1.2.0"
+      ],
+      "Content-Length": [
+        "<length>"
+      ],
+      "Content-Type": [
+        "application/problem+json"
+      ],
+      "Date": [
+        "<time>"
+      ]
+    },
+    "body": "{\"title\":\"Request validation failed\",\"status\":400,\"detail\":\"binding error: error parsing request body: invalid character 'u' looking for beginning of value\",\"errors\":[{\"in\":\"body\",\"location\":\"#/\",\"code\":\"invalid\",\"detail\":\"binding error: error parsing request body: invalid character 'u' looking for beginning of value\"}]}"
+  },
   "repository aanmaken bestaande url": {
     "status": 201,
     "headers": {
