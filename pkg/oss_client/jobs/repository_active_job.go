@@ -4,10 +4,10 @@ import (
 	"context"
 	"log/slog"
 	"os"
-	"strconv"
 	"time"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/repositories"
+	"github.com/developer-overheid-nl/don-register-common/v2/env"
 )
 
 const (
@@ -23,20 +23,18 @@ type RepositoryActiveJob struct {
 }
 
 func staleAfterFromEnv() time.Duration {
-	if v := os.Getenv(EnvCrawlStaleAfterHours); v != "" {
-		hours, err := strconv.Atoi(v)
-		if err == nil && hours > 0 {
-			return time.Duration(hours) * time.Hour
-		}
-		slog.Warn(
-			"invalid repository active stale-after configuration; using default",
-			"component", "repository_active",
-			"operation", "configure_stale_after",
-			"environment_variable", EnvCrawlStaleAfterHours,
-			"configured_value", v,
-			"default_hours", DefaultRepositoryActiveStaleAfterHours,
-		)
+	hours, err := env.Int(EnvCrawlStaleAfterHours, DefaultRepositoryActiveStaleAfterHours)
+	if err == nil && hours > 0 {
+		return time.Duration(hours) * time.Hour
 	}
+	slog.Warn(
+		"invalid repository active stale-after configuration; using default",
+		"component", "repository_active",
+		"operation", "configure_stale_after",
+		"environment_variable", EnvCrawlStaleAfterHours,
+		"configured_value", os.Getenv(EnvCrawlStaleAfterHours),
+		"default_hours", DefaultRepositoryActiveStaleAfterHours,
+	)
 	return DefaultRepositoryActiveStaleAfter
 }
 

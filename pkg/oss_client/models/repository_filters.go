@@ -1,36 +1,34 @@
 package models
 
 import (
-	commonfilters "github.com/developer-overheid-nl/don-register-common/filters"
-	commonpagination "github.com/developer-overheid-nl/don-register-common/pagination"
+	commonfilters "github.com/developer-overheid-nl/don-register-common/v2/filters"
+	commonpagination "github.com/developer-overheid-nl/don-register-common/v2/pagination"
 )
 
 type ListRepositorysSearchParams struct {
-	Page         int      `query:"page" validate:"omitempty,min=1"`
-	PerPage      int      `query:"perPage" validate:"omitempty,min=1,max=100"`
-	Organisation []string `query:"organisation"`
-	Query        string   `query:"q" binding:"required"`
-	BaseURL      string
+	Page         int
+	PerPage      int
+	Organisation []string
+	Query        string
 }
 
 type ListRepositorysParams struct {
-	Page               int      `query:"page" validate:"omitempty,min=1"`
-	PerPage            int      `query:"perPage" validate:"omitempty,min=1,max=100"`
-	Organisation       []string `query:"organisation"`
-	Query              string   `query:"q"`
-	PublicCode         *bool    `query:"publiccode"`
-	Archived           *bool    `query:"archived"`
-	Mirror             *bool    `query:"mirror"`
-	LastActivityAfter  *string  `query:"lastActivityAfter"`
-	SoftwareType       []string `query:"softwareType"`
-	DevelopmentStatus  []string `query:"developmentStatus"`
-	AvailableLanguages []string `query:"availableLanguages"`
-	MaintenanceType    []string `query:"maintenanceType"`
-	License            []string `query:"license"`
-	Platforms          []string `query:"platforms"`
-	SortBy             *string  `query:"sortBy"`
-	SortOrder          *string  `query:"sortOrder"`
-	BaseURL            string
+	Page               int
+	PerPage            int
+	Organisation       []string
+	Query              string
+	PublicCode         *bool
+	Archived           *bool
+	Mirror             *bool
+	LastActivityAfter  *string
+	SoftwareType       []string
+	DevelopmentStatus  []string
+	AvailableLanguages []string
+	MaintenanceType    []string
+	License            []string
+	Platforms          []string
+	SortBy             *string
+	SortOrder          *string
 }
 
 func (p *ListRepositorysParams) RepositoryFilters() *RepositoryFiltersParams {
@@ -78,16 +76,16 @@ type RepositoryFilterCounts struct {
 }
 
 type RepositoryFiltersParams struct {
-	Organisation       []string `query:"organisation"`
-	Query              string   `query:"q"`
-	PublicCode         *bool    `query:"publiccode"`
-	Archived           *bool    `query:"archived"`
-	Mirror             *bool    `query:"mirror"`
-	LastActivityAfter  *string  `query:"lastActivityAfter"`
-	SoftwareType       []string `query:"softwareType"`
-	DevelopmentStatus  []string `query:"developmentStatus"`
-	AvailableLanguages []string `query:"availableLanguages"`
-	MaintenanceType    []string `query:"maintenanceType"`
-	License            []string `query:"license"`
-	Platforms          []string `query:"platforms"`
+	Organisation       []string
+	Query              string
+	PublicCode         *bool
+	Archived           *bool
+	Mirror             *bool
+	LastActivityAfter  *string
+	SoftwareType       []string
+	DevelopmentStatus  []string
+	AvailableLanguages []string
+	MaintenanceType    []string
+	License            []string
+	Platforms          []string
 }

@@ -2,27 +2,18 @@ package main
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/url"
 	"os"
-	"strings"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/handler"
-	problem "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/problem"
 	util "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/util"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
-	commondatabase "github.com/developer-overheid-nl/don-register-common/database"
-	commonlogging "github.com/developer-overheid-nl/don-register-common/logging"
-	"github.com/gin-gonic/gin"
-	"github.com/go-playground/validator/v10"
-	"github.com/loopfz/gadgeto/tonic"
-
-	"github.com/joho/godotenv"
-	_ "github.com/lib/pq"
+	commondatabase "github.com/developer-overheid-nl/don-register-common/v2/database"
+	commonenv "github.com/developer-overheid-nl/don-register-common/v2/env"
+	commonlogging "github.com/developer-overheid-nl/don-register-common/v2/logging"
 
 	api "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/database"
@@ -37,100 +28,8 @@ func newApplicationLogger(output io.Writer, configuredLevel string) (*slog.Logge
 	return commonlogging.NewJSONLogger(output, appName, configuredLevel)
 }
 
-func invalidParamsFromBinding(c *gin.Context, err error) []problem.ErrorDetail {
-	var verrs validator.ValidationErrors
-	if !errors.As(err, &verrs) {
-		return []problem.ErrorDetail{{
-			In:       inferLocation(c, ""),
-			Location: "#/",
-			Code:     "invalid",
-			Detail:   err.Error(),
-		}}
-	}
-
-	out := make([]problem.ErrorDetail, 0, len(verrs))
-	for _, fe := range verrs {
-		field := normalizeFieldName(fe.Field())
-		out = append(out, problem.ErrorDetail{
-			In:       inferLocation(c, field),
-			Location: fmt.Sprintf("#/%s", field),
-			Code:     fe.Tag(),
-			Detail:   humanReason(fe),
-		})
-	}
-	return out
-}
-
-func humanReason(fe validator.FieldError) string {
-	switch fe.Tag() {
-	case "required":
-		return "is required"
-	case "url":
-		return "must be a valid URL"
-	default:
-		return fe.Error()
-	}
-}
-
-func normalizeFieldName(name string) string {
-	if name == "" {
-		return "body"
-	}
-	return strings.ToLower(name[:1]) + name[1:]
-}
-
-func inferLocation(c *gin.Context, field string) string {
-	if strings.EqualFold(field, "id") {
-		return "path"
-	}
-	if c.Request != nil && c.Request.Method == http.MethodGet {
-		return "query"
-	}
-	return "body"
-}
-
-func init() {
-	tonic.SetErrorHook(func(c *gin.Context, err error) (int, interface{}) {
-		// 1) Bind/validate errors → 400 met correcte invalidParams
-		var be tonic.BindError
-		if errors.As(err, &be) || isValidationErr(err) {
-			invalids := invalidParamsFromBinding(c, err)
-			apiErr := problem.NewBadRequest("Request validation failed", invalids...)
-			c.Header("Content-Type", "application/problem+json")
-			return apiErr.Status, apiErr
-		}
-
-		// 2) Jouw eigen APIError → pass-through
-		if apiErr, ok := err.(problem.ProblemJSON); ok {
-			c.Header("Content-Type", "application/problem+json")
-			return apiErr.Status, apiErr
-		}
-
-		// 3) Alles anders → 500
-		logContext := context.Background()
-		if c.Request != nil {
-			logContext = c.Request.Context()
-		}
-		slog.ErrorContext(
-			logContext,
-			"HTTP request failed",
-			"component", "http_server",
-			"operation", "handle_error",
-			"error", err,
-		)
-		internal := problem.NewInternalServerError("Internal server error")
-		c.Header("Content-Type", "application/problem+json")
-		return internal.Status, internal
-	})
-}
-
-func isValidationErr(err error) bool {
-	var verrs validator.ValidationErrors
-	return errors.As(err, &verrs)
-}
-
 func main() {
-	envErr := godotenv.Load()
+	envErr := commonenv.Load()
 	logger, err := newApplicationLogger(os.Stdout, os.Getenv("LOG_LEVEL"))
 	if err != nil {
 		fallbackLogger, _ := newApplicationLogger(os.Stdout, "info")
@@ -145,14 +44,6 @@ func main() {
 	}
 	slog.SetDefault(logger)
 	commondatabase.ConfigureDefaultLogging(logger)
-	gin.DisableConsoleColor()
-	gin.DefaultWriter = io.Discard
-	gin.DefaultErrorWriter = commonlogging.NewSlogWriter(
-		logger,
-		slog.LevelError,
-		"http_server",
-		"recovery",
-	)
 
 	if envErr != nil {
 		slog.Error(

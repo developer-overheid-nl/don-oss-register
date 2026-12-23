@@ -106,6 +106,25 @@ func TestNewRepositoryActiveJob_ZeroEnvFallsBackToDefault(t *testing.T) {
 	assert.Equal(t, jobs.DefaultRepositoryActiveStaleAfter, job.StaleAfter())
 }
 
+func TestNewRepositoryActiveJob_ZeroEnvLogsWarning(t *testing.T) {
+	output := captureJobLogs(t)
+	t.Setenv(jobs.EnvCrawlStaleAfterHours, "0")
+	job := jobs.NewRepositoryActiveJob(&stubRepositoriesRepo{})
+	assert.Equal(t, jobs.DefaultRepositoryActiveStaleAfter, job.StaleAfter())
+
+	event := decodeJobLog(t, output.Bytes())
+	assert.Equal(t, "WARN", event["level"])
+	assert.Equal(t, "0", event["configured_value"])
+}
+
+func TestNewRepositoryActiveJob_UnsetEnvUsesDefaultWithoutWarning(t *testing.T) {
+	output := captureJobLogs(t)
+	t.Setenv(jobs.EnvCrawlStaleAfterHours, "")
+	job := jobs.NewRepositoryActiveJob(&stubRepositoriesRepo{})
+	assert.Equal(t, jobs.DefaultRepositoryActiveStaleAfter, job.StaleAfter())
+	assert.Empty(t, output.String())
+}
+
 func captureJobLogs(t *testing.T) *bytes.Buffer {
 	t.Helper()
 

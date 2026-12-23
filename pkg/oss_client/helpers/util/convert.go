@@ -16,9 +16,9 @@ import (
 	"strings"
 
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
-	"github.com/goccy/go-yaml"
 	"github.com/google/uuid"
 	publiccode "github.com/publiccodeyml/libpubliccode/v5"
+	"go.yaml.in/yaml/v3"
 )
 
 // PublicCodeValidator validates publiccode.yml input before it is parsed.

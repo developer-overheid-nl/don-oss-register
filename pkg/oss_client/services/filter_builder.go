@@ -2,7 +2,7 @@ package services
 
 import (
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
-	commonfilters "github.com/developer-overheid-nl/don-register-common/filters"
+	commonfilters "github.com/developer-overheid-nl/don-register-common/v2/filters"
 )
 
 func buildPublicCodeGroup(p *models.RepositoryFiltersParams, counts *models.RepositoryFilterCounts) models.FilterGroup {

@@ -23,10 +23,10 @@ type RepositoryScan struct {
 
 // ScanSubmission is the message the ort-runner posts for each scanned repository.
 type ScanSubmission struct {
-	IdempotencyKey string          `header:"Idempotency-Key"`
-	SchemaVersion  int             `json:"schemaVersion" binding:"required"`
-	RepositoryID   string          `json:"repositoryId" binding:"required"`
-	Scan           json.RawMessage `json:"scan" binding:"required"`
+	IdempotencyKey string
+	SchemaVersion  int             `json:"schemaVersion"`
+	RepositoryID   string          `json:"repositoryId"`
+	Scan           json.RawMessage `json:"scan"`
 }
 
 // RunReport is the part of the ort-runner run.json the register reads.

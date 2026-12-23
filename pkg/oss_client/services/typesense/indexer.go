@@ -8,7 +8,7 @@ import (
 	httpclient "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/httpclient"
 	util "github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/helpers/util"
 	"github.com/developer-overheid-nl/don-oss-register/pkg/oss_client/models"
-	commontypesense "github.com/developer-overheid-nl/don-register-common/typesense"
+	commontypesense "github.com/developer-overheid-nl/don-register-common/v2/typesense"
 )
 
 const (
