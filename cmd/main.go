@@ -255,16 +255,18 @@ func main() {
 			"error", err,
 		)
 	}
-	if err := repositoriesService.PublishAllRepositoriesToTypesense(context.Background()); err != nil {
-		slog.Error(
-			"initial Typesense synchronization failed",
-			"component", "typesense",
-			"operation", "bulk_index",
-			"error", err,
-		)
-		os.Exit(1)
-		return
-	}
+	// De eerste Typesense-sync draait naast de server: met een trage of
+	// onbereikbare Typesense zou de API anders al die tijd niet luisteren.
+	go func() {
+		if err := repositoriesService.PublishAllRepositoriesToTypesense(context.Background()); err != nil {
+			slog.Error(
+				"initial Typesense synchronization failed",
+				"component", "typesense",
+				"operation", "bulk_index",
+				"error", err,
+			)
+		}
+	}()
 	jobs.NewRepositoryActiveJob(repo).Start(context.Background())
 
 	// Start server
